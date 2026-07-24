@@ -1,0 +1,3 @@
+employee_no,date,check_in,check_out,overtime_hours
+G-0001,2026-07-01,08:00,16:00,0
+G-0001,2026-07-02,08:05,17:00,1

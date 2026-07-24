@@ -1,0 +1,776 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  HR
+  ACCOUNTANT
+  OPERATIONS
+  VIEWER
+}
+
+enum WorkerType {
+  EMPLOYEE
+  INTERNAL_GUARD
+  EXTERNAL_GUARD
+  SUPPLIER_GUARD
+}
+
+enum WorkerStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum PaymentFrequency {
+  HOURLY
+  PER_SHIFT
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  PER_TASK
+  FIXED_CONTRACT
+}
+
+enum QuotationStatus {
+  DRAFT
+  INTERNAL_REVIEW
+  SENT
+  CLIENT_REVIEW
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+  RENEWED
+}
+
+enum ApprovalStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ScheduleStatus {
+  PLANNED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceImportStatus {
+  UPLOADED
+  VALIDATING
+  HAS_ERRORS
+  READY
+  APPROVED
+  REJECTED
+}
+
+enum ServiceConfirmationStatus {
+  PENDING_CLIENT
+  RECEIVED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  NEEDS_REVISION
+}
+
+enum SettlementStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum InvoiceType {
+  SALES
+  PURCHASE
+  CREDIT_NOTE
+  DEBIT_NOTE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum IncidentStatus {
+  NEW
+  IN_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+enum IncidentPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum DocumentEntityType {
+  QUOTATION
+  CONTRACT
+  CONTRACT_AMENDMENT
+  SALES_INVOICE
+  PURCHASE_INVOICE
+  SERVICE_CONFIRMATION
+  SETTLEMENT
+  RECEIPT
+  PAYMENT
+  OTHER
+}
+
+enum DocumentStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum StorageDriver {
+  LOCAL
+  S3
+}
+
+model Branch {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      User[]
+  clients    Client[]
+  workers    Worker[]
+  quotations Quotation[]
+  contracts  Contract[]
+  invoices   Invoice[]
+  incidents  Incident[]
+  audits     AuditLog[]
+  attendanceImports AttendanceImport[]
+  providers  GuardProvider[]
+  settlements Settlement[]
+  documents   Document[]
+  payments    Payment[]
+  numberSequences NumberSequence[]
+}
+
+
+model NumberSequence {
+  id         String   @id @default(uuid())
+  branchId   String
+  entityType String
+  year       Int      @default(0)
+  prefix     String
+  current    Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, entityType, year])
+  @@index([branchId, entityType])
+}
+
+model User {
+  id           String   @id @default(uuid())
+  branchId     String?
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(VIEWER)
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branch        Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  refreshTokens RefreshToken[]
+  preference    UserPreference?
+  createdDocs   Document[]       @relation("DocumentCreatedBy")
+  assignedIncidents Incident[]   @relation("IncidentAssignee")
+  createdIncidents Incident[]    @relation("IncidentCreatedBy")
+  audits        AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserPreference {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  locale           String   @default("ar")
+  theme            String   @default("light")
+  sidebarTheme     String   @default("semi-dark")
+  sidebarCollapsed Boolean  @default(false)
+  sidebarWidth     Int      @default(300)
+  uiScale          Float    @default(1.05)
+  density          String   @default("comfortable")
+  paperSize        String   @default("A4")
+  printOrientation String   @default("portrait")
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Client {
+  id               String   @id @default(uuid())
+  branchId         String
+  code             String
+  name             String
+  legalName        String?
+  taxNumber        String?
+  email            String?
+  phone            String?
+  address          String?
+  paymentTermsDays Int      @default(30)
+  creditLimit      Decimal? @db.Decimal(14, 2)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  branch               Branch                @relation(fields: [branchId], references: [id])
+  sites                Site[]
+  quotations           Quotation[]
+  contracts            Contract[]
+  invoices             Invoice[]
+  incidents            Incident[]
+  serviceConfirmations ServiceConfirmation[]
+
+  @@unique([branchId, code])
+  @@index([branchId, name])
+}
+
+model Site {
+  id            String   @id @default(uuid())
+  clientId      String
+  code          String
+  name          String
+  address       String?
+  contactName   String?
+  contactPhone  String?
+  requiredGuards Int     @default(0)
+  instructions String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  client               Client                @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  schedules            ServiceSchedule[]
+  contractSites        ContractSite[]
+  incidents            Incident[]
+  serviceConfirmations ServiceConfirmation[]
+
+  @@unique([clientId, code])
+}
+
+model GuardProvider {
+  id          String   @id @default(uuid())
+  branchId    String
+  name        String
+  legalName   String?
+  taxNumber   String?
+  licenseNo   String?
+  licenseExpiry DateTime?
+  email       String?
+  phone       String?
+  bankName    String?
+  iban        String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  workers     Worker[]
+  settlements Settlement[]
+
+  @@index([branchId, name])
+}
+
+model Worker {
+  id               String           @id @default(uuid())
+  branchId         String
+  providerId       String?
+  employeeNo       String
+  fullName         String
+  nationalId       String?
+  workerType       WorkerType
+  status           WorkerStatus     @default(ACTIVE)
+  paymentFrequency PaymentFrequency
+  payRate          Decimal          @db.Decimal(14, 2)
+  phone            String?
+  email            String?
+  licenseNumber    String?
+  licenseExpiry    DateTime?
+  bankName         String?
+  iban             String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  provider            GuardProvider?       @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  schedules           ServiceSchedule[]
+  attendanceRecords   AttendanceRecord[]
+  evaluations         GuardEvaluation[]
+  settlementLines     SettlementLine[]
+  incidents           Incident[]
+
+  @@unique([branchId, employeeNo])
+  @@index([workerType, status])
+}
+
+model Quotation {
+  id           String          @id @default(uuid())
+  branchId     String
+  clientId     String
+  number       String
+  revision     Int             @default(0)
+  title        String
+  status       QuotationStatus @default(DRAFT)
+  validUntil   DateTime
+  currency     String          @default("SAR")
+  subtotal     Decimal         @default(0) @db.Decimal(14, 2)
+  taxTotal     Decimal         @default(0) @db.Decimal(14, 2)
+  grandTotal   Decimal         @default(0) @db.Decimal(14, 2)
+  notes        String?
+  terms        String?
+  acceptedAt   DateTime?
+  convertedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  branch   Branch          @relation(fields: [branchId], references: [id])
+  client   Client          @relation(fields: [clientId], references: [id])
+  items    QuotationItem[]
+  contract Contract?
+  documents Document[]
+
+  @@unique([branchId, number, revision])
+  @@index([clientId, status])
+}
+
+model QuotationItem {
+  id          String   @id @default(uuid())
+  quotationId String
+  description String
+  quantity    Decimal  @db.Decimal(14, 3)
+  unit        String
+  unitPrice   Decimal  @db.Decimal(14, 2)
+  taxRate     Decimal  @default(15) @db.Decimal(5, 2)
+  lineSubtotal Decimal @db.Decimal(14, 2)
+  lineTax      Decimal @db.Decimal(14, 2)
+  lineTotal    Decimal @db.Decimal(14, 2)
+  quotation    Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+}
+
+model Contract {
+  id           String         @id @default(uuid())
+  branchId     String
+  clientId     String
+  quotationId  String?        @unique
+  number       String
+  title        String
+  status       ContractStatus @default(DRAFT)
+  startDate    DateTime
+  endDate      DateTime
+  billingCycle String         @default("MONTHLY")
+  currency     String         @default("SAR")
+  contractValue Decimal       @default(0) @db.Decimal(14, 2)
+  terms        String?
+  approvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  branch              Branch                @relation(fields: [branchId], references: [id])
+  client              Client                @relation(fields: [clientId], references: [id])
+  quotation           Quotation?            @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  sites               ContractSite[]
+  amendments          ContractAmendment[]
+  schedules           ServiceSchedule[]
+  serviceConfirmations ServiceConfirmation[]
+  invoices            Invoice[]
+  documents           Document[]
+
+  @@unique([branchId, number])
+  @@index([status, endDate])
+}
+
+model ContractSite {
+  id               String   @id @default(uuid())
+  contractId       String
+  siteId           String
+  requiredGuards   Int      @default(0)
+  shiftName        String?
+  hoursPerShift    Decimal? @db.Decimal(5, 2)
+  unitRate         Decimal? @db.Decimal(14, 2)
+  notes            String?
+  contract         Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  site             Site     @relation(fields: [siteId], references: [id])
+
+  @@unique([contractId, siteId])
+}
+
+model ContractAmendment {
+  id             String         @id @default(uuid())
+  contractId     String
+  number         String
+  title          String
+  effectiveDate  DateTime
+  financialImpact Decimal       @default(0) @db.Decimal(14, 2)
+  status         ApprovalStatus @default(DRAFT)
+  reason         String?
+  details        Json
+  approvedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  contract       Contract       @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  documents      Document[]
+
+  @@unique([contractId, number])
+}
+
+model ServiceSchedule {
+  id          String         @id @default(uuid())
+  contractId  String
+  siteId      String
+  workerId    String?
+  startsAt    DateTime
+  endsAt      DateTime
+  shiftName   String
+  status      ScheduleStatus @default(PLANNED)
+  isReplacement Boolean      @default(false)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  site     Site     @relation(fields: [siteId], references: [id])
+  worker   Worker?  @relation(fields: [workerId], references: [id], onDelete: SetNull)
+
+  @@index([startsAt, endsAt])
+  @@index([workerId, startsAt])
+}
+
+model AttendanceImport {
+  id            String                 @id @default(uuid())
+  branchId      String
+  fileName      String
+  storageKey    String?
+  sourceSystem  String?
+  periodStart   DateTime
+  periodEnd     DateTime
+  status        AttendanceImportStatus @default(UPLOADED)
+  totalRows     Int                    @default(0)
+  validRows     Int                    @default(0)
+  errorRows     Int                    @default(0)
+  validationLog Json?
+  approvedAt    DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  branch        Branch             @relation(fields: [branchId], references: [id])
+  records       AttendanceRecord[]
+
+  @@index([branchId, createdAt])
+}
+
+model AttendanceRecord {
+  id               String           @id @default(uuid())
+  attendanceImportId String
+  workerId         String?
+  employeeNo       String
+  workDate         DateTime
+  checkIn          DateTime?
+  checkOut         DateTime?
+  regularHours     Decimal?          @db.Decimal(6, 2)
+  overtimeHours    Decimal?          @db.Decimal(6, 2)
+  absenceDays      Decimal?          @db.Decimal(5, 2)
+  rawData          Json?
+  validationError  String?
+  attendanceImport AttendanceImport @relation(fields: [attendanceImportId], references: [id], onDelete: Cascade)
+  worker           Worker?          @relation(fields: [workerId], references: [id], onDelete: SetNull)
+
+  @@index([employeeNo, workDate])
+}
+
+model ServiceConfirmation {
+  id             String                    @id @default(uuid())
+  contractId     String
+  clientId       String
+  siteId         String?
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         ServiceConfirmationStatus @default(PENDING_CLIENT)
+  scheduledGuards Int                      @default(0)
+  actualGuards    Int                      @default(0)
+  scheduledShifts Int                      @default(0)
+  actualShifts    Int                      @default(0)
+  overtimeHours   Decimal                  @default(0) @db.Decimal(10, 2)
+  deductions      Decimal                  @default(0) @db.Decimal(14, 2)
+  clientContact   String?
+  clientFeedback  String?
+  approvedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id])
+  client   Client   @relation(fields: [clientId], references: [id])
+  site     Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  evaluations GuardEvaluation[]
+  invoices    Invoice[]
+  documents   Document[]
+}
+
+model GuardEvaluation {
+  id                    String   @id @default(uuid())
+  serviceConfirmationId String?
+  workerId              String
+  evaluationDate        DateTime
+  punctuality           Int
+  appearance            Int
+  conduct               Int
+  instructionCompliance Int
+  responsiveness        Int
+  overallRating         Decimal  @db.Decimal(3, 2)
+  comments              String?
+  replacementRequested  Boolean  @default(false)
+  createdAt             DateTime @default(now())
+
+  serviceConfirmation ServiceConfirmation? @relation(fields: [serviceConfirmationId], references: [id], onDelete: SetNull)
+  worker              Worker               @relation(fields: [workerId], references: [id])
+}
+
+model Settlement {
+  id           String           @id @default(uuid())
+  branchId     String
+  providerId   String?
+  number       String
+  periodStart  DateTime
+  periodEnd    DateTime
+  status       SettlementStatus @default(DRAFT)
+  currency     String           @default("SAR")
+  subtotal     Decimal          @default(0) @db.Decimal(14, 2)
+  deductions   Decimal          @default(0) @db.Decimal(14, 2)
+  netAmount    Decimal          @default(0) @db.Decimal(14, 2)
+  paidAmount   Decimal          @default(0) @db.Decimal(14, 2)
+  approvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  branch    Branch          @relation(fields: [branchId], references: [id])
+  provider  GuardProvider?  @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  lines     SettlementLine[]
+  documents Document[]
+
+  @@unique([branchId, number])
+}
+
+model SettlementLine {
+  id           String    @id @default(uuid())
+  settlementId String
+  workerId     String?
+  description  String
+  quantity     Decimal   @db.Decimal(14, 3)
+  rate         Decimal   @db.Decimal(14, 2)
+  amount       Decimal   @db.Decimal(14, 2)
+  settlement   Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  worker       Worker?    @relation(fields: [workerId], references: [id], onDelete: SetNull)
+}
+
+model Invoice {
+  id                    String        @id @default(uuid())
+  branchId              String
+  clientId              String?
+  contractId            String?
+  serviceConfirmationId String?
+  type                  InvoiceType
+  number                String
+  status                InvoiceStatus @default(DRAFT)
+  issueDate             DateTime
+  dueDate               DateTime?
+  servicePeriodStart    DateTime?
+  servicePeriodEnd      DateTime?
+  currency              String        @default("SAR")
+  subtotal              Decimal       @default(0) @db.Decimal(14, 2)
+  taxTotal              Decimal       @default(0) @db.Decimal(14, 2)
+  grandTotal            Decimal       @default(0) @db.Decimal(14, 2)
+  paidAmount            Decimal       @default(0) @db.Decimal(14, 2)
+  notes                 String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  client              Client?              @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  contract            Contract?            @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  serviceConfirmation ServiceConfirmation? @relation(fields: [serviceConfirmationId], references: [id], onDelete: SetNull)
+  items               InvoiceItem[]
+  payments            Payment[]
+  documents           Document[]
+
+  @@unique([branchId, number])
+  @@index([status, dueDate])
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  description String
+  quantity    Decimal  @db.Decimal(14, 3)
+  unit        String
+  unitPrice   Decimal  @db.Decimal(14, 2)
+  taxRate     Decimal  @default(15) @db.Decimal(5, 2)
+  lineSubtotal Decimal @db.Decimal(14, 2)
+  lineTax      Decimal @db.Decimal(14, 2)
+  lineTotal    Decimal @db.Decimal(14, 2)
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  branchId    String
+  invoiceId   String?
+  number      String
+  paidAt      DateTime
+  amount      Decimal  @db.Decimal(14, 2)
+  method      String
+  reference   String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  invoice     Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@unique([branchId, number])
+  @@index([branchId, paidAt])
+}
+
+model Incident {
+  id           String           @id @default(uuid())
+  branchId     String
+  clientId     String?
+  siteId       String?
+  workerId     String?
+  createdById  String
+  assignedToId String?
+  number       String
+  title        String
+  description  String
+  priority     IncidentPriority
+  status       IncidentStatus   @default(NEW)
+  occurredAt   DateTime         @default(now())
+  resolvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  branch      Branch  @relation(fields: [branchId], references: [id])
+  client      Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  site        Site?   @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  worker      Worker? @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  createdBy   User    @relation("IncidentCreatedBy", fields: [createdById], references: [id])
+  assignedTo  User?   @relation("IncidentAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  timeline    IncidentTimeline[]
+
+  @@unique([branchId, number])
+  @@index([status, priority])
+}
+
+model IncidentTimeline {
+  id         String   @id @default(uuid())
+  incidentId String
+  eventType  String
+  message    String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id          String             @id @default(uuid())
+  branchId    String
+  createdById String
+  entityType  DocumentEntityType
+  entityId    String
+  version     Int                @default(1)
+  fileName    String
+  mimeType    String             @default("application/pdf")
+  storageKey  String?
+  storageDriver StorageDriver    @default(LOCAL)
+  status      DocumentStatus     @default(QUEUED)
+  errorMessage String?
+  checksum    String?
+  createdAt   DateTime           @default(now())
+  readyAt     DateTime?
+
+  branch            Branch             @relation(fields: [branchId], references: [id])
+  createdBy         User               @relation("DocumentCreatedBy", fields: [createdById], references: [id])
+  quotation         Quotation?         @relation(fields: [quotationId], references: [id])
+  quotationId       String?
+  contract          Contract?          @relation(fields: [contractId], references: [id])
+  contractId        String?
+  contractAmendment ContractAmendment? @relation(fields: [contractAmendmentId], references: [id])
+  contractAmendmentId String?
+  invoice            Invoice?          @relation(fields: [invoiceId], references: [id])
+  invoiceId          String?
+  serviceConfirmation ServiceConfirmation? @relation(fields: [serviceConfirmationId], references: [id])
+  serviceConfirmationId String?
+  settlement         Settlement?       @relation(fields: [settlementId], references: [id])
+  settlementId       String?
+
+  @@unique([branchId, entityType, entityId, version])
+  @@index([branchId, entityType, entityId])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  branchId    String?
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String?
+  oldValues   Json?
+  newValues   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

@@ -1,0 +1,32 @@
+{
+  "name": "security-erp-typescript",
+  "version": "1.0.2",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm --workspace @security-erp/shared run build",
+    "build:api": "npm --workspace @security-erp/api run build",
+    "build:web": "npm --workspace @security-erp/web run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "dev:api": "npm --workspace @security-erp/api run start:dev",
+    "dev:web": "npm --workspace @security-erp/web run dev",
+    "dev": "npm run build:shared && concurrently -n API,WEB -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:generate": "npm --workspace @security-erp/api run prisma:generate",
+    "db:migrate": "npm --workspace @security-erp/api run prisma:migrate",
+    "db:seed": "npm --workspace @security-erp/api run prisma:seed",
+    "infra:up": "docker compose up -d postgres redis minio",
+    "infra:down": "docker compose down",
+    "db:push": "npm --workspace @security-erp/api run prisma:push"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

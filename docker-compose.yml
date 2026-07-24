@@ -1,0 +1,66 @@
+name: security-erp-typescript
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: security_erp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: security_erp
+      POSTGRES_USER: security_erp
+      POSTGRES_PASSWORD: security_erp_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - security_erp_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U security_erp -d security_erp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: security_erp_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - security_erp_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    container_name: security_erp_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: securityerp
+      MINIO_ROOT_PASSWORD: securityerp_dev_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - security_erp_minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: security_erp_minio_init
+    depends_on:
+      - minio
+    restart: "no"
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 securityerp securityerp_dev_password; do sleep 2; done;
+      mc mb --ignore-existing local/security-erp;
+      exit 0;
+      "
+
+volumes:
+  security_erp_postgres:
+  security_erp_redis:
+  security_erp_minio:
