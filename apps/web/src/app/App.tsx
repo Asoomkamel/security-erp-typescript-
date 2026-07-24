@@ -45,18 +45,26 @@ export function App() {
   const hydratePreferences = useUiStore((state) => state.hydrate);
 
   useEffect(() => {
-    api
-      .get('/auth/me')
-      .then(async (response) => {
+    const restoreSession = async () => {
+      try {
+        const response = await api
+          .get('/auth/me')
+          .catch(() => api.post('/auth/refresh'));
+
         setUser(response.data.user);
         const preferences = await api
           .get('/settings/preferences')
           .then((settingsResponse) => settingsResponse.data)
           .catch(() => null);
         if (preferences) hydratePreferences(preferences);
-      })
-      .catch(() => setUser(null))
-      .finally(() => setInitialized(true));
+      } catch {
+        setUser(null);
+      } finally {
+        setInitialized(true);
+      }
+    };
+
+    void restoreSession();
   }, [hydratePreferences, setInitialized, setUser]);
 
   return (

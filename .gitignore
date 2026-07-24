@@ -15,7 +15,11 @@ test-results/
 apps/*/dist/
 apps/web/.vite/
 *.backup-*
+*-backup-*/
 action-fix-backup-*/
+login-fix-backup-*/
 uploads/
 storage/
+*.zip
+*.sha256
 Thumbs.db

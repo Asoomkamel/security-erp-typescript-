@@ -47,7 +47,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Security ERP API')
     .setDescription('Security Guard Company Management System API')
-    .setVersion('1.4.2')
+    .setVersion('1.5.0')
     .addCookieAuth('access_token')
     .addBearerAuth()
     .build();

@@ -35,7 +35,7 @@ export class AuthService {
     };
   }
 
-  async issueSession(user: SafeUser) {
+  async issueSession(user: SafeUser, rememberMe = false) {
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, email: user.email, fullName: user.fullName, role: user.role, branchId: user.branchId },
       {
@@ -47,7 +47,7 @@ export class AuthService {
     const jti = randomUUID();
     const refreshTtlDays = this.config.get<number>('JWT_REFRESH_TTL_DAYS', 7);
     const refreshToken = await this.jwt.signAsync(
-      { sub: user.id, jti, type: 'refresh' },
+      { sub: user.id, jti, type: 'refresh', rememberMe },
       {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
         expiresIn: `${refreshTtlDays}d` as any,
@@ -66,12 +66,17 @@ export class AuthService {
       this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
     ]);
 
-    return { accessToken, refreshToken, user };
+    return { accessToken, refreshToken, user, rememberMe };
   }
 
   async refresh(rawToken: string) {
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; jti: string; type: string }>(rawToken, {
+      const payload = await this.jwt.verifyAsync<{
+        sub: string;
+        jti: string;
+        type: string;
+        rememberMe?: boolean;
+      }>(rawToken, {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
       });
       if (payload.type !== 'refresh') throw new UnauthorizedException();
@@ -91,13 +96,16 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
 
-      return this.issueSession({
-        id: saved.user.id,
-        email: saved.user.email,
-        fullName: saved.user.fullName,
-        role: saved.user.role,
-        branchId: saved.user.branchId,
-      });
+      return this.issueSession(
+        {
+          id: saved.user.id,
+          email: saved.user.email,
+          fullName: saved.user.fullName,
+          role: saved.user.role,
+          branchId: saved.user.branchId,
+        },
+        payload.rememberMe === true,
+      );
     } catch {
       throw new UnauthorizedException('Unable to refresh the session.');
     }

@@ -1,3 +1,24 @@
+## 1.5.1 — Localized Login Failure Handling
+
+- Replaced the global English authentication toast with an inline bilingual error inside the login card.
+- Mapped 401, 429, network, and unexpected failures to safe localized messages.
+- Prevented raw NestJS/API error text from being shown to end users.
+- Added a stable `AUTH_INVALID_CREDENTIALS` API error code.
+- Clears the form-level authentication error as the user edits credentials.
+- Kept the language switch label tied to the destination language.
+
+## 1.5.0 — Secure Login Experience
+
+- Removed visible and prefilled demo credentials.
+- Removed internal technology-stack labels from the login screen.
+- Added bilingual RTL/LTR language switching before authentication.
+- Added secure remember-me cookie behaviour and refresh-session restoration.
+- Added a safe password-recovery guidance dialog.
+- Added a single brand mark and a guard-operations network visual.
+- Added responsive desktop, tablet and mobile login layouts.
+- Corrected the inherited unclosed CSS block from v1.4.2.
+- Added `npm run check:login`.
+
 ## 1.4.2 — Action Reliability and Printing
 
 - Restored table action buttons across contracts, quotations, invoices, clients, workers, and service confirmations.

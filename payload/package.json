@@ -1,6 +1,6 @@
 {
   "name": "security-erp-typescript",
-  "version": "1.4.2",
+  "version": "1.5.1",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -12,7 +12,7 @@
   "scripts": {
     "build:shared": "npm --workspace @security-erp/shared run build",
     "build:api": "npm --workspace @security-erp/api run build",
-    "build:web": "npm run check:translations && npm run check:actions && npm --workspace @security-erp/web run build",
+    "build:web": "npm run check:translations && npm run check:actions && npm run check:login && npm --workspace @security-erp/web run build",
     "build": "npm run build:shared && npm run build:api && npm run build:web",
     "dev:api": "npm --workspace @security-erp/api run start:dev",
     "dev:web": "npm --workspace @security-erp/web run dev",
@@ -28,7 +28,8 @@
     "validate:static": "node scripts/static-validate.mjs",
     "check:translations": "node scripts/check-translation-duplicates.mjs",
     "check:design-system": "node scripts/validate-design-system.mjs",
-    "check:actions": "node scripts/validate-actions.mjs"
+    "check:actions": "node scripts/validate-actions.mjs",
+    "check:login": "node scripts/validate-login-experience.mjs"
   },
   "devDependencies": {
     "concurrently": "8.2.2"

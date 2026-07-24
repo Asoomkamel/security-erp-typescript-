@@ -96,6 +96,7 @@ export type IncidentPriority = z.infer<typeof IncidentPrioritySchema>;
 export const LoginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
+  rememberMe: z.boolean().optional().default(false),
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 
