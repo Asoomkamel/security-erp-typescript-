@@ -123,6 +123,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const setUser = useAuthStore((state) => state.setUser);
+  const setCsrfToken = useAuthStore((state) => state.setCsrfToken);
   const hydratePreferences = useUiStore((state) => state.hydrate);
   const locale = useUiStore((state) => state.locale);
   const setPreference = useUiStore((state) => state.setPreference);
@@ -163,6 +164,7 @@ export function LoginPage() {
     try {
       const response = await api.post('/auth/login', values);
       setUser(response.data.user);
+      setCsrfToken(response.data.csrfToken ?? null);
       const preferences = await api
         .get('/settings/preferences')
         .then((settingsResponse) => settingsResponse.data)

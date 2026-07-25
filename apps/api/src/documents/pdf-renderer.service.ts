@@ -10,7 +10,10 @@ export class PdfRendererService {
   async render(entityType: DocumentEntityType, entityId: string): Promise<Buffer> {
     const payload = await this.loadEntity(entityType, entityId);
     const html = this.buildHtml(entityType, payload);
-    const browser = await chromium.launch({ headless: process.env.PDF_BROWSER_HEADLESS !== 'false' });
+    const browser = await chromium.launch({
+      headless: process.env.PDF_BROWSER_HEADLESS !== 'false',
+      executablePath: process.env.PDF_BROWSER_EXECUTABLE_PATH || undefined,
+    });
     try {
       const page = await browser.newPage({ locale: 'ar-SA' });
       await page.setContent(html, { waitUntil: 'networkidle' });

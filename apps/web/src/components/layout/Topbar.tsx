@@ -36,6 +36,7 @@ export function Topbar() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
+  const setCsrfToken = useAuthStore((state) => state.setCsrfToken);
   const locale = useUiStore((state) => state.locale);
   const setPreference = useUiStore((state) => state.setPreference);
   const resolvedTheme = useResolvedTheme();
@@ -62,7 +63,7 @@ export function Topbar() {
     persistQuickPreference('theme', nextTheme);
   };
   const openModule = (path: string) => { navigate(path); setSearch(''); setSearchOpen(false); setMobileSearch(false); };
-  const logout = async () => { await api.post('/auth/logout').catch(() => undefined); setUser(null); navigate('/login'); };
+  const logout = async () => { await api.post('/auth/logout').catch(() => undefined); setUser(null); setCsrfToken(null); navigate('/login'); };
 
   const SearchBox = ({ mobile = false }: { mobile?: boolean }) => (
     <form className={`relative min-w-0 flex-1 ${mobile ? 'w-full' : ''}`} onSubmit={(event) => { event.preventDefault(); if (searchResults[0]) openModule(searchResults[0].to); }}>

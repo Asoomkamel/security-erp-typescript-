@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { RootController } from './root.controller';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
+import { RootController } from './root.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
@@ -31,18 +31,32 @@ import { AmendmentsModule } from './amendments/amendments.module';
 import { EvaluationsModule } from './evaluations/evaluations.module';
 import { validateEnvironment } from './config/env.schema';
 
+const queueEnabled =
+  process.env.VERCEL !== '1' && process.env.QUEUE_ENABLED !== 'false';
+
+const queueImports = queueEnabled
+  ? [
+      BullModule.forRootAsync({
+        inject: [ConfigService],
+        useFactory: (config: ConfigService) => ({
+          connection: {
+            host: config.get<string>('REDIS_HOST', '127.0.0.1'),
+            port: Number(config.get<number>('REDIS_PORT', 6379)),
+            password: config.get<string>('REDIS_PASSWORD') || undefined,
+            tls:
+              config.get<string>('REDIS_TLS', 'false') === 'true'
+                ? {}
+                : undefined,
+          },
+        }),
+      }),
+    ]
+  : [];
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.get<string>('REDIS_HOST', '127.0.0.1'),
-          port: Number(config.get<number>('REDIS_PORT', 6379)),
-        },
-      }),
-    }),
+    ...queueImports,
     PrismaModule,
     SequencesModule,
     AuthModule,

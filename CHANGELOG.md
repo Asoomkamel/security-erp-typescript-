@@ -1,3 +1,15 @@
+# Changelog
+
+## 1.6.0 — Supabase + Vercel deployment
+
+- Added separate Prisma `DATABASE_URL` and `DIRECT_URL` support for Supabase pooling.
+- Added a cached NestJS serverless handler for Vercel.
+- Added Vercel configurations for the API and Vite frontend.
+- Added Supabase Storage support for persistent generated documents.
+- Disabled BullMQ workers automatically on Vercel and added inline document processing.
+- Added cross-origin CSRF token transport and configurable secure cookie settings.
+- Added Supabase preparation scripts, environment examples, health diagnostics, and Arabic deployment documentation.
+
 ## 1.5.1 — Localized Login Failure Handling
 
 - Replaced the global English authentication toast with an inline bilingual error inside the login card.

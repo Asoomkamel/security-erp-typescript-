@@ -20,7 +20,7 @@ const readCookie = (name: string): string | undefined => {
 api.interceptors.request.use((config) => {
   const method = config.method?.toUpperCase() ?? 'GET';
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = readCookie('csrf_token');
+    const csrf = useAuthStore.getState().csrfToken ?? readCookie('csrf_token');
     if (csrf) {
       const headers = AxiosHeaders.from(config.headers);
       headers.set('X-CSRF-Token', decodeURIComponent(csrf));
@@ -39,7 +39,9 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !original?._retry && !String(original?.url).includes('/auth/')) {
       original._retry = true;
       refreshing ??= api.post('/auth/refresh').then((response) => {
-        useAuthStore.getState().setUser(response.data.user);
+        const auth = useAuthStore.getState();
+        auth.setUser(response.data.user);
+        auth.setCsrfToken(response.data.csrfToken ?? null);
       }).finally(() => {
         refreshing = null;
       });
@@ -47,7 +49,9 @@ api.interceptors.response.use(
         await refreshing;
         return api(original);
       } catch {
-        useAuthStore.getState().setUser(null);
+        const auth = useAuthStore.getState();
+        auth.setUser(null);
+        auth.setCsrfToken(null);
       }
     }
     return Promise.reject(error);

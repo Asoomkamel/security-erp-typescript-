@@ -10,11 +10,12 @@ export class RootController {
     return {
       status: 'ok',
       service: 'security-erp-api',
-      version: '1.4.0',
+      version: '1.6.0',
+      runtime: process.env.VERCEL === '1' ? 'vercel-serverless' : 'node',
       message: 'Security ERP API is running.',
       health: '/api/v1/health',
-      documentation: '/docs',
-      frontend: 'http://localhost:5173',
+      liveness: '/api/v1/health/live',
+      documentation: process.env.ENABLE_SWAGGER === 'true' ? '/docs' : null,
     };
   }
 }

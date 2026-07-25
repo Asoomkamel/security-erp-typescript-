@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
@@ -20,45 +21,76 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly config: ConfigService,
+  ) {}
 
-  private setCookies(
+  private cookieBaseOptions(): Pick<
+    CookieOptions,
+    'secure' | 'sameSite' | 'domain'
+  > {
+    const secure =
+      this.config.get<string>('COOKIE_SECURE', 'false') === 'true' ||
+      this.config.get<string>('NODE_ENV', 'development') === 'production';
+    const sameSite = this.config.get<'lax' | 'strict' | 'none'>(
+      'COOKIE_SAME_SITE',
+      'lax',
+    );
+    const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
+    return { secure, sameSite, domain };
+  }
+
+  private setCsrfCookie(response: Response, rememberMe = false): string {
+    const csrfToken = randomUUID();
+    const options: CookieOptions = {
+      ...this.cookieBaseOptions(),
+      httpOnly: false,
+      path: '/',
+    };
+    if (rememberMe) {
+      options.maxAge =
+        Number(this.config.get<number>('JWT_REFRESH_TTL_DAYS', 7)) *
+        24 *
+        60 *
+        60 *
+        1000;
+    }
+    response.cookie('csrf_token', csrfToken, options);
+    return csrfToken;
+  }
+
+  private setSessionCookies(
     response: Response,
     accessToken: string,
     refreshToken: string,
     rememberMe: boolean,
-  ) {
-    const secure = process.env.COOKIE_SECURE === 'true';
+  ): string {
+    const base = this.cookieBaseOptions();
     const accessOptions: CookieOptions = {
+      ...base,
       httpOnly: true,
-      secure,
-      sameSite: 'lax',
       path: '/',
     };
     const refreshOptions: CookieOptions = {
+      ...base,
       httpOnly: true,
-      secure,
-      sameSite: 'lax',
       path: '/api/v1/auth',
-    };
-    const csrfOptions: CookieOptions = {
-      httpOnly: false,
-      secure,
-      sameSite: 'strict',
-      path: '/',
     };
 
     if (rememberMe) {
       accessOptions.maxAge = 15 * 60 * 1000;
-      const refreshMaxAge =
-        Number(process.env.JWT_REFRESH_TTL_DAYS ?? 7) * 24 * 60 * 60 * 1000;
-      refreshOptions.maxAge = refreshMaxAge;
-      csrfOptions.maxAge = refreshMaxAge;
+      refreshOptions.maxAge =
+        Number(this.config.get<number>('JWT_REFRESH_TTL_DAYS', 7)) *
+        24 *
+        60 *
+        60 *
+        1000;
     }
 
     response.cookie('access_token', accessToken, accessOptions);
     response.cookie('refresh_token', refreshToken, refreshOptions);
-    response.cookie('csrf_token', randomUUID(), csrfOptions);
+    return this.setCsrfCookie(response, rememberMe);
   }
 
   @Post('login')
@@ -72,13 +104,13 @@ export class AuthController {
       request.user,
       body.rememberMe === true,
     );
-    this.setCookies(
+    const csrfToken = this.setSessionCookies(
       response,
       session.accessToken,
       session.refreshToken,
       session.rememberMe,
     );
-    return { user: session.user };
+    return { user: session.user, csrfToken };
   }
 
   @Post('refresh')
@@ -89,13 +121,13 @@ export class AuthController {
     const rawToken = request.cookies?.refresh_token as string | undefined;
     if (!rawToken) throw new UnauthorizedException('Refresh cookie is missing.');
     const session = await this.authService.refresh(rawToken);
-    this.setCookies(
+    const csrfToken = this.setSessionCookies(
       response,
       session.accessToken,
       session.refreshToken,
       session.rememberMe,
     );
-    return { user: session.user };
+    return { user: session.user, csrfToken };
   }
 
   @Post('logout')
@@ -106,15 +138,23 @@ export class AuthController {
     await this.authService.logout(
       request.cookies?.refresh_token as string | undefined,
     );
-    response.clearCookie('access_token', { path: '/' });
-    response.clearCookie('refresh_token', { path: '/api/v1/auth' });
-    response.clearCookie('csrf_token', { path: '/' });
+    const base = this.cookieBaseOptions();
+    response.clearCookie('access_token', { ...base, path: '/' });
+    response.clearCookie('refresh_token', {
+      ...base,
+      path: '/api/v1/auth',
+    });
+    response.clearCookie('csrf_token', { ...base, path: '/' });
     return { success: true };
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  me(@CurrentUser() user: SafeUser) {
-    return { user };
+  me(
+    @CurrentUser() user: SafeUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const csrfToken = this.setCsrfCookie(response, false);
+    return { user, csrfToken };
   }
 }

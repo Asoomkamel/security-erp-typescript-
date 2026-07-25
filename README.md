@@ -222,3 +222,8 @@ PDF generation requires Redis, the BullMQ processor and Playwright Chromium. Run
 ## v1.4.0 — نظام التصميم الموحّد
 
 يطبّق هذا الإصدار مكونات وألوانًا وسلوكًا موحدًا على جميع الشاشات، بما في ذلك الجداول، حالات الفراغ، التواريخ، رفع الملفات، القوائم المنسدلة، الرسوم البيانية، شارات الحالة، الفوتر، RTL/LTR والتجاوب مع الهاتف. راجع `UNIFIED_DESIGN_SYSTEM_V1.4.0.md` و`SECURITY_ERP_VALIDATION_REPORT_V1.4.0.md` للتفاصيل.
+
+## Supabase and Vercel deployment
+
+Version 1.6.0 includes a Vercel serverless NestJS entry point, Supabase PostgreSQL pooler support, optional Supabase Storage, and cross-origin authentication support. See `SUPABASE_VERCEL_DEPLOYMENT_AR.md` and run `npm run check:supabase-vercel` before deployment.
+

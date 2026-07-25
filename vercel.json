@@ -1,0 +1,12 @@
+{
+  "framework": "vite",
+  "installCommand": "npm install --include-workspace-root --workspace @security-erp/shared --workspace @security-erp/web",
+  "buildCommand": "npm run vercel:build:web",
+  "outputDirectory": "apps/web/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

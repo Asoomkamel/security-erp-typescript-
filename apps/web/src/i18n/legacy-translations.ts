@@ -1,4 +1,8 @@
 export const arabicToEnglish: Record<string, string> = {
+  'البريد الإلكتروني أو كلمة المرور غير صحيحة.': 'The email address or password is incorrect.',
+  'تم تجاوز عدد المحاولات المسموح. انتظر قليلًا ثم حاول مرة أخرى.': 'Too many sign-in attempts. Wait a moment, then try again.',
+  'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من تشغيل الخادم ثم حاول مجددًا.': 'The sign-in service could not be reached. Check the server and try again.',
+  'تعذر إكمال تسجيل الدخول الآن. حاول مرة أخرى.': 'Sign-in could not be completed. Try again.',
   'تعذر تنفيذ الإجراء.': 'Could not complete the action.',
   'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.': 'Your session has expired. Sign in again.',
   'لا تملك صلاحية تنفيذ هذا الإجراء.': 'You do not have permission to perform this action.',

@@ -1,6 +1,6 @@
 {
   "name": "security-erp-typescript",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -29,7 +29,10 @@
     "check:translations": "node scripts/check-translation-duplicates.mjs",
     "check:design-system": "node scripts/validate-design-system.mjs",
     "check:actions": "node scripts/validate-actions.mjs",
-    "check:login": "node scripts/validate-login-experience.mjs"
+    "check:login": "node scripts/validate-login-experience.mjs",
+    "vercel:build:web": "npm run build:shared && npm run build:web",
+    "db:deploy": "npm --workspace @security-erp/api run prisma:deploy",
+    "check:supabase-vercel": "node scripts/validate-supabase-vercel.mjs"
   },
   "devDependencies": {
     "concurrently": "8.2.2"

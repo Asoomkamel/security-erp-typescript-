@@ -1,17 +1,20 @@
 import 'reflect-metadata';
+<<<<<<< HEAD
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
+=======
+>>>>>>> 5436836 (Describe the new changes)
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
-import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { configureApplication } from './bootstrap';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  await configureApplication(app, { enableSwagger: true });
+
   const config = app.get(ConfigService);
   const port = config.get<number>('PORT', 3000);
+<<<<<<< HEAD
   const webOrigin = config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
 
   app.setGlobalPrefix('api/v1', { exclude: [{ path: '/', method: RequestMethod.GET }] });
@@ -56,7 +59,10 @@ async function bootstrap() {
     swaggerOptions: { persistAuthorization: true },
   });
 
+=======
+>>>>>>> 5436836 (Describe the new changes)
   await app.listen(port);
+
   console.log(`Security ERP API running at http://localhost:${port}/api/v1`);
   console.log(`Swagger documentation at http://localhost:${port}/docs`);
 }

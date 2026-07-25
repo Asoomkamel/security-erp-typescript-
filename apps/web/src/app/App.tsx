@@ -42,6 +42,7 @@ function ProtectedLayout() {
 export function App() {
   const setUser = useAuthStore((state) => state.setUser);
   const setInitialized = useAuthStore((state) => state.setInitialized);
+  const setCsrfToken = useAuthStore((state) => state.setCsrfToken);
   const hydratePreferences = useUiStore((state) => state.hydrate);
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function App() {
           .catch(() => api.post('/auth/refresh'));
 
         setUser(response.data.user);
+        setCsrfToken(response.data.csrfToken ?? null);
         const preferences = await api
           .get('/settings/preferences')
           .then((settingsResponse) => settingsResponse.data)
@@ -59,13 +61,14 @@ export function App() {
         if (preferences) hydratePreferences(preferences);
       } catch {
         setUser(null);
+        setCsrfToken(null);
       } finally {
         setInitialized(true);
       }
     };
 
     void restoreSession();
-  }, [hydratePreferences, setInitialized, setUser]);
+  }, [hydratePreferences, setCsrfToken, setInitialized, setUser]);
 
   return (
     <Routes>
