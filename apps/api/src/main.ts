@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { ValidationPipe } from '@nestjs/common';
+import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -14,7 +14,7 @@ async function bootstrap() {
   const port = config.get<number>('PORT', 3000);
   const webOrigin = config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: [{ path: '/', method: RequestMethod.GET }] });
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cookieParser());
   app.use((request: Request, response: Response, next: NextFunction) => {
